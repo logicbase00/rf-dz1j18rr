@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-title" content="Raumfinder">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#c8371e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c8371e'/%3E%3Crect x='18' y='12' width='28' height='42' rx='3' fill='none' stroke='white' stroke-width='5'/%3E%3Ccircle cx='38' cy='34' r='3.5' fill='white'/%3E%3C/svg%3E">
+<title>Raumfinder</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#1b1a19,#eeeae4);--mut:light-dark(#6b665f,#a59f97);--line:light-dark(#d6d1c9,#36322d);--frei:light-dark(#d9efdf,#1f3a29);--beleg:#c8371e;--zu:light-dark(#c9c4bc,#3d3934)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1240px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px 48px}
+h1{font-size:38px;line-height:1.05;margin:0 0 6px;font-weight:700}
+h2{font-size:20px;margin:0 0 12px}
+.mut{color:var(--mut);font-size:14px}
+button,select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 14px;cursor:pointer}
+button.an{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+:focus-visible{outline:3px solid var(--beleg);outline-offset:2px}
+.panel{background:var(--panel);border-radius:12px;padding:20px;margin-bottom:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0}
+.tage{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.tage button{flex:none;padding:0 12px}
+.jetzt{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px}
+.karte{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.karte b{font-size:18px;display:block}.karte .bis{font-size:28px;font-weight:700;color:var(--beleg);line-height:1.1;margin-top:4px}
+</style>
+<h1>Freie Räume im <span id="gebName">HIT</span></h1>
+<p class="mut">Unterrichtsräume des Rektorats, aus der öffentlichen ETH-Rauminfo. «Frei» heisst nur «nicht gebucht»: beachte Aushänge vor Ort und mach Platz, wenn eine Veranstaltung beginnt.</p>
+<div class="bar">
+  <div class="tage" id="tage"></div>
+  <select id="geb" aria-label="Gebäude"></select>
+</div>
+<p class="mut" id="status">Lade Daten …</p>
+<section class="panel"><h2 id="jetztTitel">Jetzt frei</h2><div class="jetzt" id="jetzt"></div></section>
+
+<style>
+.plan{overflow-x:auto}.innen{min-width:620px;position:relative}
+.row{display:flex;align-items:center;height:34px;border-bottom:1px solid var(--line)}
+.nm{width:120px;flex:none;font-weight:600;font-size:15px}.nm small{font-weight:400;color:var(--mut);margin-left:6px}
+.tr{position:relative;flex:1;height:24px;background:var(--frei);border-radius:5px;overflow:hidden}
+.b{position:absolute;top:0;bottom:0;font-size:12px;color:#fff;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:1px solid var(--panel);background:var(--beleg)}
+.b.zu{background:var(--zu)}
+.ax{position:relative;margin-left:120px;height:22px;font-size:12px;color:var(--mut)}
+.ax span{position:absolute;transform:translateX(-50%)}
+.gl{position:absolute;top:22px;bottom:0;border-left:1px dashed var(--line);pointer-events:none}
+.now{position:absolute;top:22px;bottom:0;border-left:2px solid var(--ink);z-index:2;pointer-events:none}
+.leg{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mut);margin-top:12px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;display:none;z-index:9;max-width:260px}
+footer{font-size:13px;color:var(--mut);margin-top:24px}
+</style>
+<section class="panel"><h2 id="planTitel">Belegungsplan</h2>
+<div class="plan"><div class="innen" id="plan"></div></div>
+<div class="leg"><span><i style="background:var(--frei)"></i>frei</span><span><i style="background:var(--beleg)"></i>belegt</span><span><i style="background:var(--zu)"></i>Gebäude zu</span><span>Tippe oder fahre über einen Block für Details.</span></div>
+</section>
+<div id="tip"></div>
+<footer>Privates Studierendenprojekt, nicht von der ETH Zürich. Daten werden etwa alle 30 Minuten aktualisiert; massgebend ist die offizielle Rauminfo.</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const min=s=>{const t=s.slice(11,16).split(':');return +t[0]*60+ +t[1]};
+const hm=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+const dau=m=>m>=60?`${Math.floor(m/60)} h${m%60?' '+m%60+' min':''}`:`${m} min`;
+const TAGE=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const V=7*60,B=22*60;
+let daten=null,tag=iso(new Date()),geb='HIT';
+try{geb=localStorage.getItem('raumfinder-geb')||geb}catch(e){}
+
+function intervalle(r){
+  return r.belegungen.filter(b=>b.von.slice(0,10)<=tag&&b.bis.slice(0,10)>=tag)
+    .map(b=>({a:b.von.slice(0,10)<tag?0:min(b.von),e:b.bis.slice(0,10)>tag?1440:min(b.bis),t:b.titel}));
+}
+function freiBis(iv,jetzt){
+  if(iv.some(x=>x.a<=jetzt&&jetzt<x.e))return null;
+  const n=iv.filter(x=>x.a>jetzt).sort((p,q)=>p.a-q.a)[0];
+  return n?n.a:1440;
+}
+function knoepfe(){
+  const heute=iso(new Date());
+  const tage=daten.tage.filter(t=>t>=heute);
+  if(!tage.includes(tag))tag=tage[0]||heute;
+  $('tage').innerHTML=tage.map((t,i)=>{const d=new Date(t+'T12:00');const n=i===0&&t===heute?'Heute':i===1&&t===iso(new Date(Date.now()+864e5))?'Morgen':`${TAGE[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.`;return `<button data-t="${t}" class="${t===tag?'an':''}">${n}</button>`}).join('');
+  const gs=Object.keys(daten.gebaeude);
+  if(!gs.includes(geb))geb=gs[0];
+  $('geb').innerHTML=gs.map(g=>`<option${g===geb?' selected':''}>${esc(g)}</option>`).join('');
+}
+function render(){
+  if(!daten)return;
+  knoepfe();
+  const raeume=daten.gebaeude[geb]||[];
+  const heute=iso(new Date())===tag,d=new Date(tag+'T12:00');
+  const jetzt=new Date().getHours()*60+new Date().getMinutes();
+  $('gebName').textContent=geb;
+  $('planTitel').textContent=`Belegungsplan ${TAGE[d.getDay()]} ${d.toLocaleDateString('de-CH')}`;
+  const rs=raeume.filter(r=>!r.fehler).map(r=>({r,iv:intervalle(r)}));
+  const info=r=>`<span class="mut">${esc(r.plaetze||'?')} Plätze · ${esc(r.typ)}</span>`;
+  let karten;
+  if(heute){
+    $('jetztTitel').textContent=`Jetzt frei (${hm(jetzt)})`;
+    karten=rs.map(x=>({...x,bis:freiBis(x.iv,jetzt)})).filter(x=>x.bis!==null&&Math.min(x.bis,B)-jetzt>=15).sort((p,q)=>q.bis-p.bis)
+      .map(x=>`<div class="karte"><b>${esc(x.r.name)}</b>${info(x.r)}<div class="bis">bis ${hm(Math.min(x.bis,B))}</div><span class="mut">${dau(Math.min(x.bis,B)-jetzt)} frei</span></div>`);
+  }else{
+    $('jetztTitel').textContent='Längste freie Zeitfenster';
+    karten=rs.map(x=>{let best=[0,0],c=V;for(const i of [...x.iv].sort((p,q)=>p.a-q.a)){if(i.e<=c)continue;if(i.a>c&&Math.min(i.a,B)-c>best[1]-best[0])best=[c,Math.min(i.a,B)];c=Math.max(c,i.e)}if(B-c>best[1]-best[0])best=[c,B];return{...x,best}})
+      .filter(x=>x.best[1]-x.best[0]>=60).sort((p,q)=>(q.best[1]-q.best[0])-(p.best[1]-p.best[0]))
+      .map(x=>`<div class="karte"><b>${esc(x.r.name)}</b>${info(x.r)}<div class="bis">${hm(x.best[0])}–${hm(x.best[1])}</div><span class="mut">${dau(x.best[1]-x.best[0])}</span></div>`);
+  }
+  $('jetzt').innerHTML=karten.join('')||`<p class="mut">${heute?'Gerade ist kein Raum für mindestens 15 Minuten frei.':'An diesem Tag ist kein Raum für mindestens eine Stunde frei.'}</p>`;
+  const p=m=>(Math.max(V,Math.min(B,m))-V)/(B-V)*100;
+  const h=[];for(let s=8;s<=21;s++)h.push(s);
+  const X=v=>`calc(120px + (100% - 120px) * ${v/100})`;
+  let html=`<div class="ax">${h.map(s=>`<span style="left:${p(s*60)}%">${s}</span>`).join('')}</div>`;
+  html+=raeume.map(r=>{
+    const bl=r.fehler?'<span class="mut" style="padding:4px 8px;font-size:12px">Daten nicht verfügbar</span>':
+      intervalle(r).filter(i=>i.e>V&&i.a<B).map(i=>`<div class="b${i.t?'':' zu'}" style="left:${p(i.a)}%;width:${p(i.e)-p(i.a)}%" data-tip="${esc(hm(i.a)+'–'+hm(Math.min(i.e,1439))+' · '+(i.t||'Gebäude geschlossen'))}">${esc(i.t||'')}</div>`).join('');
+    return `<div class="row"><div class="nm">${esc(r.name.replace(geb+' ',''))}<small>${esc(r.plaetze||'?')}</small></div><div class="tr">${bl}</div></div>`;
+  }).join('');
+  html+=h.map(s=>`<div class="gl" style="left:${X(p(s*60))}"></div>`).join('');
+  if(heute&&jetzt>V&&jetzt<B)html+=`<div class="now" style="left:${X(p(jetzt))}"></div>`;
+  $('plan').innerHTML=raeume.length?html:'<p class="mut">Keine Rektorats-Unterrichtsräume in diesem Gebäude.</p>';
+  const st=new Date(daten.stand),alt=(Date.now()-st)/6e4;
+  $('status').textContent=`Datenstand ${st.toLocaleDateString('de-CH')} ${daten.stand.slice(11,16)} Uhr`+(alt>180?' – die Daten sind älter als 3 Stunden, die automatische Aktualisierung läuft vermutlich nicht.':'');
+}
+async function laden(){
+  try{
+    const r=await fetch('data.json?'+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error(r.status);
+    daten=await r.json();render();
+  }catch(e){$('status').textContent='Daten konnten nicht geladen werden. Prüfe deine Verbindung.'}
+}
+$('tage').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tag=b.dataset.t;render()}});
+$('geb').onchange=()=>{geb=$('geb').value;try{localStorage.setItem('raumfinder-geb',geb)}catch(e){}render()};
+const tip=$('tip');
+document.addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.style.display='none';return}tip.textContent=t.dataset.tip;tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-270)+'px';tip.style.top=(e.clientY+14)+'px'});
+document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(t){tip.textContent=t.dataset.tip;tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-270)+'px';tip.style.top=(e.clientY+14)+'px'}});
+setInterval(render,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)laden()});
+laden();
+}
+</script>
+</main></body></html>
