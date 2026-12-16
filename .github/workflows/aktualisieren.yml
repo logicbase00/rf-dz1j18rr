@@ -7,21 +7,16 @@ on:
   push:
     branches: [main]
 
-permissions:
-  contents: write
-  pages: write
-  id-token: write
-
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  aktualisieren:
+  # Job 1: Daten holen und Seite vorbereiten
+  bauen:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
 
@@ -39,10 +34,6 @@ jobs:
         with:
           path: site
 
-      - name: Seite veröffentlichen
-        id: deploy
-        uses: actions/deploy-pages@v5
-
       # GitHub pausiert geplante Abläufe nach 60 Tagen ohne Aktivität.
       # Dieser Schritt macht alle 40 Tage einen kleinen Eintrag, damit das nicht passiert.
       - name: Aktiv halten
@@ -56,3 +47,18 @@ jobs:
             git commit -m "Aktiv halten"
             git push
           fi
+
+  # Job 2: vorbereitete Seite veröffentlichen
+  veroeffentlichen:
+    needs: bauen
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Seite veröffentlichen
+        id: deploy
+        uses: actions/deploy-pages@v5
